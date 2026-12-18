@@ -340,7 +340,7 @@ fun SettingScreen() {
                     versionLabel = stringResource(Res.string.adb_version_label),
                     versionDescription = stringResource(Res.string.settings_adb_version_desc),
                     versionValue = adbEnvironment.version ?: notSetText,
-                    trailingIcon = IconParkIcons.Folder,
+                    trailingIcon = Icons.Filled.FolderOpen,
                     trailingIconDescription = stringResource(Res.string.adb_path_label),
                     onTrailingAction = {
                         openPathLocation(adbEnvironment.path)
@@ -762,8 +762,8 @@ private fun SummaryInfoRow(
                     Icon(
                         imageVector = trailingIcon,
                         contentDescription = trailingIconDescription,
-                        tint = SettingColors.Muted,
-                        modifier = Modifier.size(14.dp)
+                        tint = SettingColors.Primary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -862,8 +862,8 @@ private fun SettingValueRow(
                     Icon(
                         imageVector = trailingIcon,
                         contentDescription = trailingIconDescription,
-                        tint = SettingColors.Muted,
-                        modifier = Modifier.size(14.dp)
+                        tint = SettingColors.Primary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

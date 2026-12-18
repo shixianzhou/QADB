@@ -1,5 +1,7 @@
 package com.ludoven.adbtool
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import com.ludoven.adbtool.ui.mac.*
 
 import adbtool_desktop.composeapp.generated.resources.Res
@@ -282,7 +284,14 @@ fun App() {
                                 .fillMaxSize()
                             .padding(UiTokens.SpaceSmall)
                         ) {
-                            NavHost(navController, startDestination = "home") {
+                            NavHost(
+                                navController = navController,
+                                startDestination = "home",
+                                enterTransition = { EnterTransition.None },
+                                exitTransition = { ExitTransition.None },
+                                popEnterTransition = { EnterTransition.None },
+                                popExitTransition = { ExitTransition.None }
+                            ) {
                                 composable("home") {
                                     stateHolder.SaveableStateProvider("home") {
                                         val commonDialogMessage by commonModel.dialogMessage.collectAsState()

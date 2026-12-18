@@ -184,6 +184,13 @@ object IconParkIcons {
         ))
     }
 
+    val FolderOpen: ImageVector by lazy {
+        buildIconParkIcon("FolderOpen", listOf(
+            IconParkPath("""M7 14H5C3.89543 14 3 14.8954 3 16V38C3 39.1046 3.89543 40 5 40H43C44.1046 40 45 39.1046 45 38V20C45 18.8954 44.1046 18 43 18H19""", IconParkPathKind.Stroke, 4f),
+            IconParkPath("""M7 14C7 12.8954 7.89543 12 9 12H17C17.7956 12 18.507 12.4434 18.8708 13.1356L20 15.2C20.3638 15.8922 21.0752 16.3356 21.8708 16.3356H39C40.1046 16.3356 41 17.2312 41 18.3356V20""", IconParkPathKind.Stroke, 4f),
+        ))
+    }
+
     val Application: ImageVector by lazy {
         buildIconParkIcon("Application", listOf(
             IconParkPath("""M40.0391 22V42H8.03906V22""", IconParkPathKind.Stroke, 4f),
