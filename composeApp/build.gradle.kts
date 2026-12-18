@@ -132,7 +132,6 @@ kotlin {
             implementation("io.github.vinceglb:filekit-core:$fileKit")
             implementation("io.github.vinceglb:filekit-dialogs:$fileKit")
             implementation("io.github.vinceglb:filekit-dialogs-compose:$fileKit")
-            implementation("io.github.vinceglb:filekit-coil:$fileKit")
             implementation("net.java.dev.jna:jna:5.18.1")
             implementation("net.java.dev.jna:jna-platform:5.18.1")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
@@ -193,6 +192,19 @@ compose.desktop {
         }
     }
 }
+// Compose Multiplatform 1.8.x is compiled against Kotlin 2.1 / coroutines 1.8.
+// filekit 0.10.0 pulls coroutines 1.10.2 (built with Kotlin 2.2), whose internal
+// sentinel changed from String to Symbol -> ClassCastException on Compose gestures.
+// Force the whole coroutines stack to 1.8.0 to keep ABI aligned.
+configurations.all {
+    resolutionStrategy {
+        force("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0")
+        force("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0")
+        force("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.0")
+        force("org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0")
+    }
+}
+
 tasks.withType<KotlinCompile>().configureEach {
     dependsOn(generateDesktopAppVersion)
     compilerOptions {
