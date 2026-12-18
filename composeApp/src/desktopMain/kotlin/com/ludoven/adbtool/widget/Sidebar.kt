@@ -3,11 +3,7 @@ package com.ludoven.adbtool.widget
 import com.ludoven.adbtool.ui.mac.*
 
 import adbtool_desktop.composeapp.generated.resources.Res
-import adbtool_desktop.composeapp.generated.resources.connected
-import adbtool_desktop.composeapp.generated.resources.connected_devices_count
-import adbtool_desktop.composeapp.generated.resources.disconnected
-import adbtool_desktop.composeapp.generated.resources.ic_logo
-import adbtool_desktop.composeapp.generated.resources.no_device
+import adbtool_desktop.composeapp.generated.resources.ic_logo_vector
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -51,8 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,7 +56,6 @@ import com.ludoven.adbtool.TabItem
 import com.ludoven.adbtool.UiTokens
 import com.ludoven.adbtool.QadbColors
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun Sidebar(
@@ -74,81 +69,70 @@ fun Sidebar(
     onDeviceSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var expandedGroupId by remember { mutableStateOf<String?>(null) }
-    val visibleGroupIds = visibleSidebarGroupIds(groups, selectedRoute, expandedGroupId)
-
     Surface(
         modifier = modifier
             .fillMaxHeight()
             .width(UiTokens.SidebarWidth),
-        shape = RoundedCornerShape(UiTokens.RadiusLarge),
-        color = MaterialTheme.colorScheme.surface
+        shape = RoundedCornerShape(UiTokens.RadiusSmall),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxHeight()
                 .padding(
-                    start = UiTokens.SpaceMedium,
+                    start = UiTokens.SpaceSmall,
                     top = UiTokens.SpaceSmall,
-                    end = UiTokens.SpaceMedium,
-                    bottom = UiTokens.SpaceLarge
+                    end = UiTokens.SpaceSmall,
+                    bottom = UiTokens.SpaceSmall
                 ),
-            verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceSmall)
+            verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceXSmall)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(
-                    bottom = UiTokens.SpaceXLarge,
                     start = UiTokens.SpaceSmall,
-                    top = UiTokens.SpaceXSmall
+                    top = UiTokens.SpaceXSmall,
+                    bottom = UiTokens.SpaceSmall
                 )
             ) {
                 Image(
-                    painter = painterResource(Res.drawable.ic_logo),
+                    painter = painterResource(Res.drawable.ic_logo_vector),
                     contentDescription = null,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(UiTokens.RadiusSmall))
+                    modifier = Modifier.size(28.dp)
                 )
-                Spacer(modifier = Modifier.width(UiTokens.SpaceMedium))
-                Column {
-                    Text(
-                        text = "QADB",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
+                Text(
+                    text = "ADB",
+                    style = MaterialTheme.typography.subtitle1,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
+
+            SidebarSearchEntry(onClick = { onItemClick("common") })
 
             groups.forEachIndexed { groupIndex, group ->
                 if (groupIndex > 0) {
                     Spacer(modifier = Modifier.height(UiTokens.SpaceSmall))
                 }
-                val isExpanded = group.collapsible && group.id in visibleGroupIds
-                SidebarGroupHeader(
-                    group = group,
-                    isExpanded = isExpanded,
-                    hasSelection = group.items.any { it.route == selectedRoute },
-                    onClick = {
-                        if (group.collapsible) {
-                            expandedGroupId = when {
-                                expandedGroupId == group.id -> null
-                                else -> group.id
-                            }
-                        } else {
-                            onItemClick(group.defaultRoute)
-                        }
-                    }
+                Text(
+                    text = group.label,
+                    style = MaterialTheme.typography.overline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(
+                        start = UiTokens.SpaceSmall + 4.dp,
+                        top = UiTokens.SpaceXSmall,
+                        bottom = UiTokens.SpaceXSmall
+                    )
                 )
-                if (isExpanded) {
-                    group.items.forEach { item ->
-                        SidebarItem(
-                            item = item,
-                            isSelected = selectedRoute == item.route,
-                            onClick = { onItemClick(item.route) }
-                        )
-                    }
+                group.items.forEach { item ->
+                    SidebarItem(
+                        item = item,
+                        isSelected = selectedRoute == item.route,
+                        onClick = { onItemClick(item.route) }
+                    )
                 }
             }
 
@@ -166,80 +150,52 @@ fun Sidebar(
 }
 
 @Composable
-private fun SidebarGroupHeader(
-    group: SidebarGroup,
-    isExpanded: Boolean,
-    hasSelection: Boolean,
-    onClick: () -> Unit
-) {
+private fun SidebarSearchEntry(onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val isPressed by interactionSource.collectIsPressedAsState()
-    var isFocused by remember { mutableStateOf(false) }
-    var pointerFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(isPressed) { if (isPressed) pointerFocused = true }
-    val shape = RoundedCornerShape(UiTokens.RowRadius)
-    val backgroundColor by animateColorAsState(
-        targetValue = when {
-            hasSelection -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f)
-            isHovered -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-            else -> Color.Transparent
-        },
-        animationSpec = tween(if (hasSelection) UiTokens.SelectionDurationMillis else UiTokens.HoverDurationMillis)
+    val shape = RoundedCornerShape(UiTokens.RadiusSmall)
+    val fill by animateColorAsState(
+        targetValue = if (isHovered) QadbColors.surfaceHover else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+        animationSpec = tween(UiTokens.HoverDurationMillis)
     )
-    val contentColor by animateColorAsState(
-        targetValue = if (hasSelection) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        animationSpec = tween(UiTokens.SelectionDurationMillis)
-    )
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(UiTokens.ListRowHeight)
+            .height(UiTokens.ToolbarHeight)
             .clip(shape)
-            .background(backgroundColor)
-            .border(
-                width = if (isFocused && !pointerFocused) 2.dp else 0.dp,
-                color = if (isFocused && !pointerFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = shape
-            )
-            .semantics {
-                role = Role.Button
-                selected = hasSelection
-                if (group.collapsible) stateDescription = if (isExpanded) "Expanded" else "Collapsed"
-            }
-            .onFocusChanged {
-                isFocused = it.isFocused
-                if (!it.isFocused) pointerFocused = false
-            }
+            .background(fill)
+            .border(UiTokens.HairlineWidth, QadbColors.border, shape)
             .hoverable(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
-            .focusable(interactionSource = interactionSource)
-            .padding(horizontal = UiTokens.SpaceMedium),
+            .padding(horizontal = UiTokens.SpaceSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = group.icon,
-            contentDescription = group.label,
-            tint = contentColor,
-            modifier = Modifier.size(19.dp)
+            imageVector = IconParkIcons.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(UiTokens.IconSmall)
         )
         Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
         Text(
-            text = group.label,
-            color = contentColor,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            text = com.ludoven.adbtool.util.l10n("搜索命令", "Search commands"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        Icon(
-            imageVector = if (isExpanded) IconParkIcons.ArrowDown else IconParkIcons.Right,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (group.collapsible) 1f else 0f),
-            modifier = Modifier.size(UiTokens.IconMedium)
-        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(UiTokens.RadiusSmall))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = "Ctrl K",
+                style = MaterialTheme.typography.overline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -251,28 +207,22 @@ private fun SidebarItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val isPressed by interactionSource.collectIsPressedAsState()
-    var isFocused by remember { mutableStateOf(false) }
-    var pointerFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(isPressed) { if (isPressed) pointerFocused = true }
-    val shape = RoundedCornerShape(UiTokens.RowRadius)
-    val backgroundColor by animateColorAsState(
-        targetValue = when {
-            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
-            isHovered -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-            else -> Color.Transparent
-        },
-        animationSpec = tween(if (isSelected) UiTokens.SelectionDurationMillis else UiTokens.HoverDurationMillis)
-    )
+    // 与右侧内容卡片圆角（RadiusLarge）保持一致
+    val shape = RoundedCornerShape(UiTokens.RadiusLarge)
 
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = tween(UiTokens.SelectionDurationMillis)
-    )
+    // Use deterministic colors with no interpolation: animating from Color.Transparent
+    // (RGB 0,0,0) to a light tint passes through dark grey/blue intermediate frames,
+    // which shows up as a brief grey/blue flash on hover and selection.
+    val backgroundColor = when {
+        isSelected -> MaterialTheme.colorScheme.primaryContainer
+        isHovered -> QadbColors.surfaceHover
+        else -> Color.Transparent
+    }
+    val contentColor = when {
+        isSelected -> MaterialTheme.colorScheme.primary
+        isHovered -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     Row(
         modifier = Modifier
@@ -280,43 +230,34 @@ private fun SidebarItem(
             .height(UiTokens.ToolbarHeight)
             .clip(shape)
             .background(backgroundColor)
-            .border(
-                width = if (isFocused && !pointerFocused) 2.dp else 0.dp,
-                color = if (isFocused && !pointerFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = shape
-            )
             .semantics {
                 role = Role.Button
                 selected = isSelected
             }
-            .onFocusChanged {
-                isFocused = it.isFocused
-                if (!it.isFocused) pointerFocused = false
-            }
             .hoverable(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
-            .focusable(interactionSource = interactionSource)
-            .padding(start = UiTokens.SpaceXLarge, end = UiTokens.SpaceSmall),
+            .padding(start = UiTokens.SpaceXSmall, end = UiTokens.SpaceSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelected) {
             Box(
                 modifier = Modifier
                     .width(3.dp)
-                    .height(22.dp)
+                    .height(18.dp)
                     .clip(RoundedCornerShape(UiTokens.BadgeRadius))
                     .background(MaterialTheme.colorScheme.primary)
             )
             Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
         } else {
-            Spacer(modifier = Modifier.width(UiTokens.SpaceMedium))
+            Spacer(modifier = Modifier.width(3.dp))
+            Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
         }
 
         Icon(
             imageVector = item.icon,
             contentDescription = item.title,
             tint = contentColor,
-                modifier = Modifier.size(UiTokens.IconMedium)
+            modifier = Modifier.size(UiTokens.IconMedium)
         )
 
         Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
@@ -349,7 +290,7 @@ private fun ConnectedStatusCard(
     val shape = RoundedCornerShape(UiTokens.RowRadius)
     val isConnected = !selectedDevice.isNullOrBlank() && connectedDeviceCount > 0
     val statusColor = if (isConnected) QadbColors.success else MaterialTheme.colorScheme.onSurfaceVariant
-    val noDeviceText = stringResource(Res.string.no_device)
+    val noDeviceText = com.ludoven.adbtool.util.l10n("无设备", "No Device")
     val selectedModel = selectedDevice
         ?.let { deviceDisplayNames[it]?.trim().orEmpty() }
         .orEmpty()
@@ -360,18 +301,18 @@ private fun ConnectedStatusCard(
     val selectedAddress = selectedDevice
         ?.let { formatSidebarDeviceAddress(it) }
         .orEmpty()
-    val statusText = stringResource(if (isConnected) Res.string.connected else Res.string.disconnected)
-    val countText = stringResource(Res.string.connected_devices_count, connectedDeviceCount)
+    val statusText = if (isConnected) com.ludoven.adbtool.util.l10n("已连接", "Connected") else com.ludoven.adbtool.util.l10n("未连接", "Disconnected")
+    val countText = com.ludoven.adbtool.util.l10n("$connectedDeviceCount 个设备在线", "$connectedDeviceCount devices online")
 
     Box {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
                 .border(
-                    width = if (isFocused && !pointerFocused) 2.dp else 0.dp,
-                    color = if (isFocused && !pointerFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    width = if (isFocused && !pointerFocused) 2.dp else UiTokens.HairlineWidth,
+                    color = if (isFocused && !pointerFocused) MaterialTheme.colorScheme.primary else QadbColors.border,
                     shape = shape
                 )
                 .semantics {

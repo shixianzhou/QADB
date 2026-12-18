@@ -630,7 +630,6 @@ private fun VisualKeyPanel(
         icon = null,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 608.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

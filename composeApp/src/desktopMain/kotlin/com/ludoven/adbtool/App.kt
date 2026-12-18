@@ -86,6 +86,7 @@ import com.ludoven.adbtool.viewmodel.LogViewModel
 import com.ludoven.adbtool.viewmodel.ScreenRecordUiState
 import com.ludoven.adbtool.viewmodel.TerminalViewModel
 import com.ludoven.adbtool.widget.Sidebar
+import com.ludoven.adbtool.widget.AppStatusBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -112,68 +113,36 @@ fun App() {
 
     val tabGroups = listOf(
         SidebarGroup(
-            id = "home",
-            label = stringResource(Res.string.home),
-            icon = IconParkIcons.Home,
+            id = "workspace",
+            label = l10n("工作台", "Workspace"),
+            icon = IconParkIcons.System,
             defaultRoute = "home",
-            items = listOf(TabItem(stringResource(Res.string.home), IconParkIcons.Home, "home")),
-            collapsible = false
+            items = listOf(
+                TabItem(stringResource(Res.string.home), IconParkIcons.Home, "home"),
+                TabItem(l10n("命令", "Commands"), IconParkIcons.Command, "common")
+            )
         ),
         SidebarGroup(
-            id = "common",
-            label = l10n("命令", "Commands"),
-            icon = IconParkIcons.Command,
-            defaultRoute = "common",
-            items = listOf(TabItem(l10n("命令", "Commands"), IconParkIcons.Command, "common")),
-            collapsible = false
-        ),
-        SidebarGroup(
-            id = "device-control",
-            label = l10n("设备", "Devices"),
-            icon = IconParkIcons.Phone,
+            id = "device",
+            label = l10n("设备管理", "Device"),
+            icon = IconParkIcons.Devices,
             defaultRoute = "device-control",
-            items = listOf(TabItem(l10n("设备", "Devices"), IconParkIcons.Phone, "device-control")),
-            collapsible = false
+            items = listOf(
+                TabItem(l10n("设备", "Devices"), IconParkIcons.Phone, "device-control"),
+                TabItem(stringResource(Res.string.app), IconParkIcons.Application, "app"),
+                TabItem(stringResource(Res.string.file_browser), IconParkIcons.Folder, "filebrowser")
+            )
         ),
         SidebarGroup(
-            id = "app",
-            label = stringResource(Res.string.app),
-            icon = IconParkIcons.Application,
-            defaultRoute = "app",
-            items = listOf(TabItem(stringResource(Res.string.app), IconParkIcons.Application, "app")),
-            collapsible = false
-        ),
-        SidebarGroup(
-            id = "filebrowser",
-            label = stringResource(Res.string.file_browser),
-            icon = IconParkIcons.Folder,
-            defaultRoute = "filebrowser",
-            items = listOf(TabItem(stringResource(Res.string.file_browser), IconParkIcons.Folder, "filebrowser")),
-            collapsible = false
-        ),
-        SidebarGroup(
-            id = "diagnostics",
-            label = l10n("诊断", "Diagnostics"),
-            icon = IconParkIcons.ChartLine,
+            id = "tools",
+            label = l10n("诊断与工具", "Diagnostics & tools"),
+            icon = IconParkIcons.Code,
             defaultRoute = "diagnostics",
-            items = listOf(TabItem(l10n("诊断", "Diagnostics"), IconParkIcons.ChartLine, "diagnostics")),
-            collapsible = false
-        ),
-        SidebarGroup(
-            id = "terminal",
-            label = stringResource(Res.string.terminal),
-            icon = IconParkIcons.Terminal,
-            defaultRoute = "terminal",
-            items = listOf(TabItem(stringResource(Res.string.terminal), IconParkIcons.Terminal, "terminal")),
-            collapsible = false
-        ),
-        SidebarGroup(
-            id = "settings",
-            label = stringResource(Res.string.set),
-            icon = IconParkIcons.Setting,
-            defaultRoute = "setting",
-            items = listOf(TabItem(stringResource(Res.string.set), IconParkIcons.Setting, "setting")),
-            collapsible = false
+            items = listOf(
+                TabItem(l10n("诊断", "Diagnostics"), IconParkIcons.ChartLine, "diagnostics"),
+                TabItem(stringResource(Res.string.terminal), IconParkIcons.Terminal, "terminal"),
+                TabItem(stringResource(Res.string.set), IconParkIcons.Setting, "setting")
+            )
         )
     )
 
@@ -187,6 +156,7 @@ fun App() {
     var screenRecordDurationText by remember { mutableStateOf("15") }
     val screenRecordState by commonModel.screenRecordState.collectAsState()
     val currentThemeMode by ThemeManager.currentThemeMode.collectAsState()
+    val currentAccent by ThemeManager.accentColor.collectAsState()
     val resolvedDarkTheme = when (currentThemeMode) {
         ThemeManager.ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeManager.ThemeMode.LIGHT -> false
@@ -258,7 +228,7 @@ fun App() {
         }
     }
 
-    AdbToolTheme(useDarkTheme = resolvedDarkTheme) {
+    AdbToolTheme(useDarkTheme = resolvedDarkTheme, accent = currentAccent) {
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
@@ -271,18 +241,23 @@ fun App() {
                 },
             containerColor = MaterialTheme.colorScheme.background
         ) { paddingValues ->
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(
                         start = UiTokens.WindowPadding,
-                        top = UiTokens.SpaceSmall,
+                        top = UiTokens.SpaceXSmall,
                         end = UiTokens.WindowPadding,
-                        bottom = UiTokens.WindowPadding
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(UiTokens.SpaceLarge)
+                        bottom = UiTokens.SpaceXSmall
+                    )
             ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(UiTokens.SpaceLarge)
+                ) {
                 SidebarContainer(
                     groups = tabGroups,
                     selectedRoute = selectedPrimaryRoute,
@@ -449,7 +424,9 @@ fun App() {
                             }
                         }
                     }
+                    }
                 }
+                AppStatusBar()
             }
         }
     }

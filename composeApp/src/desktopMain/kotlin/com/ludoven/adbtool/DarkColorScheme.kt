@@ -6,36 +6,37 @@ import com.ludoven.adbtool.ui.mac.ColorScheme
 import com.ludoven.adbtool.ui.mac.darkColorScheme
 
 /**
- * Fluent (WinUI 3) dark theme.
- * Base fill: #202020, card fill: #272727, accent tint: #60CDFF.
+ * Tool-panel dark theme.
+ * Near-black page fill, elevated card fill, hairline strokes, blue selection.
+ * Reference: compact utility dashboard (deep charcoal + #5B8CFF accent).
  */
 val DarkColorScheme: ColorScheme = darkColorScheme(
-    primary = androidx.compose.ui.graphics.Color(0xFF60CDFF),
-    onPrimary = androidx.compose.ui.graphics.Color(0xFF003A5C),
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFF123C58),
-    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFCDEBFF),
+    primary = androidx.compose.ui.graphics.Color(0xFF5B8CFF),
+    onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFF1E3157),
+    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFBFD3FF),
 
-    secondary = androidx.compose.ui.graphics.Color(0xFF6CCB5F),
-    onSecondary = androidx.compose.ui.graphics.Color(0xFF0B2A0A),
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF1E3D1B),
-    onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFDDF6D9),
+    secondary = androidx.compose.ui.graphics.Color(0xFF57BE7A),
+    onSecondary = androidx.compose.ui.graphics.Color(0xFF0C2A16),
+    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF1B3B26),
+    onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFC9F2D6),
 
-    tertiary = androidx.compose.ui.graphics.Color(0xFF4CC2C4),
-    onTertiary = androidx.compose.ui.graphics.Color(0xFF00393A),
-    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFF123C3D),
-    onTertiaryContainer = androidx.compose.ui.graphics.Color(0xFFCFF4F4),
+    tertiary = androidx.compose.ui.graphics.Color(0xFF4FC3C7),
+    onTertiary = androidx.compose.ui.graphics.Color(0xFF083334),
+    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFF123A3C),
+    onTertiaryContainer = androidx.compose.ui.graphics.Color(0xFFC6F2F4),
 
-    background = androidx.compose.ui.graphics.Color(0xFF202020),
-    onBackground = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+    background = androidx.compose.ui.graphics.Color(0xFF14151A),
+    onBackground = androidx.compose.ui.graphics.Color(0xFFE7E9F0),
 
-    surface = androidx.compose.ui.graphics.Color(0xFF272727),
-    onSurface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF323232),
-    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFC9C9C9),
+    surface = androidx.compose.ui.graphics.Color(0xFF1B1D24),
+    onSurface = androidx.compose.ui.graphics.Color(0xFFE7E9F0),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF24262F),
+    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF9A9EAD),
 
-    error = androidx.compose.ui.graphics.Color(0xFFFF99A4),
-    onError = androidx.compose.ui.graphics.Color(0xFF442726),
+    error = androidx.compose.ui.graphics.Color(0xFFFF7A85),
+    onError = androidx.compose.ui.graphics.Color(0xFF4A1216),
 
-    outline = androidx.compose.ui.graphics.Color(0xFF8C8C8C),
-    outlineVariant = androidx.compose.ui.graphics.Color(0xFF3D3D3D)
+    outline = androidx.compose.ui.graphics.Color(0xFF454956),
+    outlineVariant = androidx.compose.ui.graphics.Color(0xFF2E313B)
 )

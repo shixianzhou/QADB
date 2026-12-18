@@ -2,16 +2,21 @@ package com.ludoven.adbtool
 
 import com.ludoven.adbtool.ui.mac.*
 
+import androidx.compose.foundation.LocalScrollbarStyle
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import com.ludoven.adbtool.ui.mac.MaterialTheme
 import com.ludoven.adbtool.ui.mac.Shapes
+import com.ludoven.adbtool.util.ThemeManager
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 
 private val AppShapes = Shapes(
     small = RoundedCornerShape(UiTokens.RadiusSmall),
@@ -36,18 +41,28 @@ private val AppTypography = Typography(
 @Composable
 fun AdbToolTheme(
     useDarkTheme: Boolean = isSystemInDarkTheme(),
+    accent: ThemeManager.AccentColor = ThemeManager.AccentColor.DEEP_BLUE,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (useDarkTheme) {
-        DarkColorScheme
-    } else {
-        LightColorScheme
-    }
+    val base = if (useDarkTheme) DarkColorScheme else LightColorScheme
+    val primary = Color(accent.argb(useDarkTheme))
+    val colorScheme = base.copy(
+        primary = primary,
+        onPrimary = if (useDarkTheme) Color(0xFF0B1220) else Color.White,
+        primaryContainer = if (useDarkTheme) primary.copy(alpha = 0.22f) else primary.copy(alpha = 0.13f),
+        onPrimaryContainer = if (useDarkTheme) primary else primary
+    )
+
+    // 滚动条宽度全局减半：默认厚度 12dp -> 6dp，其余样式沿用平台默认。
+    val scrollbarStyle = LocalScrollbarStyle.current.copy(thickness = 6.dp)
 
     MaterialTheme(
         colorScheme = colorScheme,
         shapes = AppShapes,
-        typography = AppTypography,
-        content = content
-    )
+        typography = AppTypography
+    ) {
+        CompositionLocalProvider(LocalScrollbarStyle provides scrollbarStyle) {
+            content()
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.ludoven.adbtool.util
 
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,14 @@ object LanguageManager {
     
     private val _currentLanguage = MutableStateFlow(Language.CHINESE)
     val currentLanguage: StateFlow<Language> = _currentLanguage.asStateFlow()
-    
+
+    /**
+     * Compose snapshot state for the active locale.
+     * l10n() reads this so every Composable calling it auto-subscribes and recomposes
+     * on language change (plain Locale.getDefault() does not trigger recomposition).
+     */
+    val localeState = mutableStateOf<Locale>(Language.CHINESE.locale)
+
     /**
      * 初始化语言管理器，从配置中读取保存的语言设置
      */
@@ -33,6 +41,7 @@ object LanguageManager {
         _currentLanguage.value = savedLanguage
         // 设置系统默认Locale
         Locale.setDefault(savedLanguage.locale)
+        localeState.value = savedLanguage.locale
     }
     
     /**
@@ -51,6 +60,8 @@ object LanguageManager {
         _currentLanguage.value = language
         // 更新系统默认Locale
         Locale.setDefault(language.locale)
+        // 通知所有 l10n() 调用点重组
+        localeState.value = language.locale
     }
     
     /**

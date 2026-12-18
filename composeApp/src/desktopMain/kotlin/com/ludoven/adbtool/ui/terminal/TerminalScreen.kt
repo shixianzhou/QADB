@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -209,6 +213,9 @@ fun TerminalScreen(
             )
         }
 
+        // 快捷命令横排（输出区上方，占满整宽）
+        QuickCommandRow(onRun = viewModel::executeCommand)
+
         if (session.deviceId.isNullOrBlank()) {
             InlineStatusBanner(
                 text = l10n("当前没有选择设备。ADB shell 和设备相关命令需要先连接并选择设备。", "No device is selected. ADB shell and device commands need a connected selected device."),
@@ -237,6 +244,58 @@ private fun formatDeviceLabel(deviceId: String?, names: Map<String, String>): St
     if (deviceId.isNullOrBlank()) return "no-device"
     val name = names[deviceId]
     return if (name.isNullOrBlank()) deviceId else name
+}
+
+private data class QuickCommand(val label: String, val command: String)
+
+@Composable
+private fun QuickCommandRow(onRun: (String) -> Unit) {
+    val commands = listOf(
+        QuickCommand("adb devices", "adb devices"),
+        QuickCommand("adb shell", "adb shell"),
+        QuickCommand("logcat -v time", "logcat -v time"),
+        QuickCommand("screencap -p", "screencap -p /sdcard/screen.png"),
+        QuickCommand("pm list packages", "pm list packages"),
+        QuickCommand("reboot", "reboot")
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(UiTokens.SpaceXSmall)
+    ) {
+        commands.forEach { cmd ->
+            QuickCommandChip(label = cmd.label, onClick = { onRun(cmd.command) })
+        }
+    }
+}
+
+@Composable
+private fun QuickCommandChip(label: String, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val shape = RoundedCornerShape(UiTokens.RadiusSmall)
+    val fill = if (isHovered) QadbColors.surfaceHover else MaterialTheme.colorScheme.surface
+    val borderColor = if (isHovered) QadbColors.primary else MaterialTheme.colorScheme.outlineVariant
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = fill,
+        border = androidx.compose.foundation.BorderStroke(UiTokens.HairlineWidth, borderColor),
+        modifier = Modifier
+            .height(UiTokens.ControlHeight)
+            .hoverable(interactionSource)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = UiTokens.SpaceSmall),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isHovered) QadbColors.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
 }
 
 @Composable

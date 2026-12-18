@@ -39,8 +39,8 @@ import androidx.compose.ui.window.WindowState
 import javax.swing.JFrame
 
 private val MacTitleBarHeight = 24.dp
-// WinUI 3 caption height is 32dp.
-private val WindowsTitleBarHeight = 32.dp
+// Compact caption height to reduce top blank space (was 32dp WinUI 3 default).
+private val WindowsTitleBarHeight = 24.dp
 private val WindowsControlWidth = 46.dp
 
 @Composable
@@ -214,8 +214,8 @@ private fun WindowControlButton(
     ) {
         Canvas(
             modifier = Modifier
-                .padding(10.dp)
-                .size(15.dp)
+                .padding(5.dp)
+                .size(13.dp)
         ) {
             val strokeWidth = 1.0.dp.toPx()
             when (type) {

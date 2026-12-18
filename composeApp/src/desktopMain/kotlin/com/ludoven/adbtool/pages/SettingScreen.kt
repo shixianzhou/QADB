@@ -62,6 +62,8 @@ import adbtool_desktop.composeapp.generated.resources.update_section_title
 import adbtool_desktop.composeapp.generated.resources.update_up_to_date
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,6 +80,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -97,7 +100,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,6 +131,7 @@ import com.ludoven.adbtool.util.FileUtils
 import com.ludoven.adbtool.util.GitHubUpdateManager
 import com.ludoven.adbtool.util.LanguageManager
 import com.ludoven.adbtool.util.ThemeManager
+import com.ludoven.adbtool.util.l10n
 import com.ludoven.adbtool.widget.PageHeader
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -256,8 +262,10 @@ fun SettingScreen() {
 
     val currentLanguage by LanguageManager.currentLanguage.collectAsState()
     val currentThemeMode by ThemeManager.currentThemeMode.collectAsState()
+    val currentAccent by ThemeManager.accentColor.collectAsState()
     val supportedLanguages = LanguageManager.getSupportedLanguages()
     val supportedThemeModes = ThemeManager.ThemeMode.entries
+    val supportedAccents = ThemeManager.AccentColor.entries
     val currentVersionLabel = AppVersion.CURRENT
 
     val userPrefs = remember { Preferences.userNodeForPackage(AdbPathManager::class.java) }
@@ -436,6 +444,14 @@ fun SettingScreen() {
                         )
                     }
                 }
+
+                SectionDivider()
+
+                AccentColorRow(
+                    current = currentAccent,
+                    accents = supportedAccents,
+                    onSelect = { ThemeManager.setAccentColor(it) }
+                )
 
                 SectionDivider()
 
@@ -850,6 +866,56 @@ private fun SettingValueRow(
                         modifier = Modifier.size(14.dp)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccentColorRow(
+    current: ThemeManager.AccentColor,
+    accents: List<ThemeManager.AccentColor>,
+    onSelect: (ThemeManager.AccentColor) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = UiTokens.SpaceLarge, vertical = UiTokens.SpaceSmall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UiTokens.SpaceMedium)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = l10n("主题强调色", "Accent color"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SettingColors.Text,
+                fontWeight = FontWeight.Medium,
+                fontSize = UiTokens.TextBodyLarge
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(UiTokens.SpaceSmall)
+        ) {
+            accents.forEach { accent ->
+                val swatch = Color(accent.argb(MaterialTheme.colorScheme.background.luminance() < 0.5f))
+                val selected = accent == current
+                Box(
+                    modifier = Modifier
+                        .size(if (selected) 24.dp else 20.dp)
+                        .clip(CircleShape)
+                        .background(swatch)
+                        .then(
+                            if (selected) {
+                                Modifier.border(
+                                    width = 2.dp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                    shape = CircleShape
+                                ).padding(2.dp)
+                            } else Modifier
+                        )
+                        .clickable { onSelect(accent) }
+                )
             }
         }
     }
