@@ -59,6 +59,7 @@ import com.ludoven.adbtool.viewmodel.ApkBatchExportState
 import com.ludoven.adbtool.widget.EmptyStatePanel
 import com.ludoven.adbtool.widget.QadbMenu
 import com.ludoven.adbtool.widget.QadbMenuItem
+import com.ludoven.adbtool.widget.SearchField
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 
@@ -218,56 +219,11 @@ private fun AppSearchField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(UiTokens.RadiusMedium)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-
-    BasicTextField(
+    SearchField(
         value = value,
         onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodySmall.copy(color = AppVisualTokens.Text),
-        interactionSource = interactionSource,
+        placeholder = l10n("搜索应用名称或包名", "Search app name or package"),
         modifier = modifier
-            .height(UiTokens.ControlHeight)
-            .clip(shape)
-            .background(AppVisualTokens.Surface)
-            .border(
-                width = 1.dp,
-                color = if (isFocused) AppVisualTokens.Primary.copy(alpha = 0.45f) else AppVisualTokens.BorderStrong,
-                shape = shape
-            ),
-        decorationBox = { innerTextField ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = UiTokens.SpaceMedium),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    IconParkIcons.Search,
-                    contentDescription = null,
-                    tint = AppVisualTokens.Muted,
-                    modifier = Modifier.size(UiTokens.IconSmall)
-                )
-                Spacer(Modifier.width(UiTokens.SpaceSmall))
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (value.isBlank()) {
-                        Text(
-                            text = l10n("搜索应用名称或包名", "Search app name or package"),
-                            color = AppVisualTokens.Muted,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    innerTextField()
-                }
-            }
-        }
     )
 }
 

@@ -18,6 +18,7 @@ import com.ludoven.adbtool.widget.EmptyStatePanel
 import com.ludoven.adbtool.widget.PageHeader
 import com.ludoven.adbtool.widget.QadbMenu
 import com.ludoven.adbtool.widget.QadbMenuItem
+import com.ludoven.adbtool.widget.SearchField
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -773,15 +774,12 @@ private fun NavigationToolbar(
                     modifier = Modifier.size(UiTokens.IconMedium)
                 )
             }
-            OutlinedTextField(
+            SearchField(
                 value = searchKeyword,
                 onValueChange = onSearchChange,
+                placeholder = l10n("搜索文件名...", "Search file name..."),
                 modifier = Modifier.widthIn(min = 220.dp, max = 320.dp),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodySmall,
-                placeholder = { Text(l10n("搜索文件名...", "Search file name..."), style = MaterialTheme.typography.bodySmall) },
-                leadingIcon = { Icon(IconParkIcons.Search, l10n("搜索", "Search"), modifier = Modifier.size(UiTokens.IconMedium)) },
-                trailingIcon = {
+                trailingContent = {
                     if (searchKeyword.isNotEmpty()) {
                         IconButton(onClick = { onSearchChange("") }, modifier = Modifier.size(UiTokens.IconMedium)) {
                             Icon(Icons.Default.Clear, l10n("清除", "Clear"), modifier = Modifier.size(UiTokens.IconSmall))

@@ -112,6 +112,7 @@ import com.ludoven.adbtool.util.l10n
 import com.ludoven.adbtool.viewmodel.CommonModel
 import com.ludoven.adbtool.widget.InlineStatusBanner
 import com.ludoven.adbtool.widget.InlineStatusTone
+import com.ludoven.adbtool.widget.SearchField
 import java.io.InputStreamReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -875,18 +876,12 @@ private fun CommandCenterHeader(
                 )
             }
 
-            OutlinedTextField(
+            SearchField(
                 value = searchKeyword,
                 onValueChange = onSearchKeywordChange,
-                leadingIcon = {
-                    Icon(
-                        imageVector = IconParkIcons.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(UiTokens.IconMedium)
-                    )
-                },
-                trailingIcon = {
+                placeholder = l10n("搜索命令、分类、包名或参数", "Search commands, categories, packages or args"),
+                height = 44.dp,
+                trailingContent = {
                     Box(
                         modifier = Modifier
                             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(UiTokens.RadiusSmall))
@@ -900,17 +895,7 @@ private fun CommandCenterHeader(
                         )
                     }
                 },
-                singleLine = true,
-                placeholder = { Text(l10n("搜索命令、分类、包名或参数", "Search commands, categories, packages or args")) },
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(UiTokens.RadiusMedium),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                ),
-                modifier = Modifier
-                    .widthIn(min = 380.dp, max = 520.dp)
-                    .heightIn(min = 44.dp)
+                modifier = Modifier.widthIn(min = 380.dp, max = 520.dp)
             )
 
             CommandActionButton(

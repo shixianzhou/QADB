@@ -339,12 +339,7 @@ fun SettingScreen() {
                     pathValue = adbEnvironment.path ?: notSetText,
                     versionLabel = stringResource(Res.string.adb_version_label),
                     versionDescription = stringResource(Res.string.settings_adb_version_desc),
-                    versionValue = adbEnvironment.version ?: notSetText,
-                    trailingIcon = Icons.Filled.FolderOpen,
-                    trailingIconDescription = stringResource(Res.string.adb_path_label),
-                    onTrailingAction = {
-                        openPathLocation(adbEnvironment.path)
-                    }
+                    versionValue = adbEnvironment.version ?: notSetText
                 )
 
                 ActionButtonRow {
@@ -644,9 +639,9 @@ private fun AdbEnvironmentSummary(
     versionLabel: String,
     versionDescription: String,
     versionValue: String,
-    trailingIcon: ImageVector,
-    trailingIconDescription: String,
-    onTrailingAction: () -> Unit
+    trailingIcon: ImageVector? = null,
+    trailingIconDescription: String? = null,
+    onTrailingAction: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -884,13 +879,22 @@ private fun AccentColorRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(UiTokens.SpaceMedium)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceXSmall)
+        ) {
             Text(
                 text = l10n("主题强调色", "Accent color"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = SettingColors.Text,
                 fontWeight = FontWeight.Medium,
                 fontSize = UiTokens.TextBodyLarge
+            )
+            Text(
+                text = l10n("更换界面按钮与高亮元素的颜色", "Change the color of buttons and highlights"),
+                style = MaterialTheme.typography.bodySmall,
+                color = SettingColors.Muted,
+                fontSize = UiTokens.TextCaption
             )
         }
         Row(

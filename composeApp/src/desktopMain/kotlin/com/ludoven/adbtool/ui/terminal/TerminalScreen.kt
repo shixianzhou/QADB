@@ -51,6 +51,7 @@ import com.ludoven.adbtool.widget.DesktopToolbar
 import com.ludoven.adbtool.widget.InlineStatusBanner
 import com.ludoven.adbtool.widget.InlineStatusTone
 import com.ludoven.adbtool.widget.PageHeader
+import com.ludoven.adbtool.widget.SearchField
 import com.ludoven.adbtool.widget.StatusBadge
 import kotlinx.coroutines.launch
 
@@ -163,14 +164,11 @@ fun TerminalScreen(
                 tone = if (session.deviceId.isNullOrBlank()) InlineStatusTone.Warning else InlineStatusTone.Success
             )
 
-            OutlinedTextField(
+            SearchField(
                 value = session.searchQuery,
                 onValueChange = viewModel::updateSearchQuery,
-                singleLine = true,
-                modifier = Modifier.width(240.dp).height(34.dp),
-                textStyle = MaterialTheme.typography.bodySmall,
-                placeholder = { Text(l10n("搜索输出", "Search output"), style = MaterialTheme.typography.bodySmall) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                placeholder = l10n("筛选输出", "Filter output"),
+                modifier = Modifier.width(240.dp)
             )
 
             Spacer(modifier = Modifier.weight(1f))

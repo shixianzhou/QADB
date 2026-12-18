@@ -3,6 +3,8 @@ package com.ludoven.adbtool.widget
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,12 +16,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ludoven.adbtool.UiTokens
 import com.ludoven.adbtool.ui.icons.IconParkIcons
@@ -28,23 +34,39 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 
 /**
- * Compact 36dp filter box used by the log and process tabs: hairline border,
- * 8dp radius, placeholder-only text so the row never grows past the toolbar height.
+ * Unified search field used across all pages.
+ *
+ * Style (matches the reference): 36dp tall, RadiusMedium corners, surface fill,
+ * hairline outlineVariant border, leading search icon, muted placeholder.
+ * On focus the border switches to the current accent color (primary).
  */
 @Composable
-internal fun FilterInput(
+fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null
+    leadingIcon: ImageVector? = IconParkIcons.Search,
+    trailingContent: (@Composable () -> Unit)? = null,
+    height: Dp = 36.dp,
+    textStyle: TextStyle? = null,
+    enabled: Boolean = true
 ) {
+    val shape = RoundedCornerShape(UiTokens.RadiusMedium)
+    val style = textStyle ?: MaterialTheme.typography.bodySmall
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val borderColor = if (isFocused) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
     Box(
         modifier = modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(UiTokens.RadiusMedium))
+            .height(height)
+            .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(UiTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(UiTokens.RadiusMedium))
+            .border(UiTokens.HairlineWidth, borderColor, shape)
             .padding(horizontal = UiTokens.SpaceSmall),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -58,31 +80,57 @@ internal fun FilterInput(
                 )
                 Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
             }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                decorationBox = { innerTextField ->
-                    if (value.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                    textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    decorationBox = { innerTextField ->
+                        if (value.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = style,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        innerTextField()
                     }
-                    innerTextField()
-                }
-            )
+                )
+            }
+            if (trailingContent != null) {
+                Spacer(modifier = Modifier.width(UiTokens.SpaceXSmall))
+                trailingContent()
+            }
         }
     }
 }
 
-/** Compact dropdown trigger matching [FilterInput] (log level, device pickers). */
+/** Backward-compatible alias for log/process filter boxes. */
+@Composable
+internal fun FilterInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = IconParkIcons.Search
+) {
+    SearchField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = placeholder,
+        modifier = modifier,
+        leadingIcon = leadingIcon
+    )
+}
+
+/** Compact dropdown trigger matching [SearchField] (log level, device pickers). */
 @Composable
 internal fun FilterSelect(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(

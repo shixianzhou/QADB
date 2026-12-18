@@ -152,19 +152,14 @@ fun Sidebar(
 @Composable
 private fun SidebarSearchEntry(onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isHovered by interactionSource.collectIsHoveredAsState()
-    val shape = RoundedCornerShape(UiTokens.RadiusSmall)
-    val fill by animateColorAsState(
-        targetValue = if (isHovered) QadbColors.surfaceHover else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-        animationSpec = tween(UiTokens.HoverDurationMillis)
-    )
+    val shape = RoundedCornerShape(UiTokens.RadiusMedium)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(UiTokens.ToolbarHeight)
             .clip(shape)
-            .background(fill)
-            .border(UiTokens.HairlineWidth, QadbColors.border, shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(UiTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant, shape)
             .hoverable(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = UiTokens.SpaceSmall),
@@ -174,7 +169,7 @@ private fun SidebarSearchEntry(onClick: () -> Unit) {
             imageVector = IconParkIcons.Search,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(UiTokens.IconSmall)
+            modifier = Modifier.size(14.dp)
         )
         Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
         Text(
