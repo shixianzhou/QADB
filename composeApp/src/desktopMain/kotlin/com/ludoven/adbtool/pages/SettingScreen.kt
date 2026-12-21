@@ -298,11 +298,9 @@ fun SettingScreen() {
     ) {
         Column(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .widthIn(max = 880.dp)
-                .fillMaxWidth()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = UiTokens.PagePadding, vertical = UiTokens.PagePaddingCompact),
+                .padding(UiTokens.PagePaddingCompact),
             verticalArrangement = Arrangement.spacedBy(UiTokens.SectionSpacing)
         ) {
             PageHeader(

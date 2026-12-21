@@ -7,6 +7,7 @@ import com.ludoven.adbtool.QadbColors
 import com.ludoven.adbtool.QadbPalette
 import com.ludoven.adbtool.UiTokens
 import com.ludoven.adbtool.entity.MsgContent
+import com.ludoven.adbtool.entity.AdbFunctionType
 
 import adbtool_desktop.composeapp.generated.resources.Res
 import adbtool_desktop.composeapp.generated.resources.*
@@ -63,6 +64,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,16 +106,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ludoven.adbtool.domain.adb.AppIconHelperClient
 import com.ludoven.adbtool.entity.DeviceInfoData
 import com.ludoven.adbtool.ui.icons.IconParkIcons
 import com.ludoven.adbtool.util.AdbTool
@@ -121,7 +127,9 @@ import com.ludoven.adbtool.util.AdbPathManager
 import com.ludoven.adbtool.util.isWirelessAdbConnection
 import com.ludoven.adbtool.util.l10n
 import com.ludoven.adbtool.viewmodel.DevicesViewModel
+import com.ludoven.adbtool.viewmodel.parseStatSizeOutput
 import com.ludoven.adbtool.widget.DashboardMetricCard
+import org.jetbrains.skia.Image as SkiaImage
 import com.ludoven.adbtool.widget.DashboardPanel
 import com.ludoven.adbtool.widget.DeviceInfoCell
 import com.ludoven.adbtool.widget.DeviceMetaChip
@@ -133,10 +141,12 @@ import com.ludoven.adbtool.widget.OutlineActionButton
 import com.ludoven.adbtool.widget.QuickActionTile
 import com.ludoven.adbtool.widget.QuickActionCard
 import com.ludoven.adbtool.widget.ConnectionStatusBadge
+import java.io.File
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -184,7 +194,8 @@ fun HomeScreen(
     onOpenFileManager: () -> Unit = {},
     onOpenAppManager: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
-    onOpenAppDetails: (String) -> Unit = {}
+    onOpenAppDetails: (String) -> Unit = {},
+    onAppAction: (AdbFunctionType, String) -> Unit = { _, _ -> }
 ) {
     val devices by viewModel.devices.collectAsState()
     val deviceDisplayNames by viewModel.deviceDisplayNames.collectAsState()
@@ -203,6 +214,9 @@ fun HomeScreen(
     var foregroundError by remember { mutableStateOf<String?>(null) }
     var isForegroundLoading by remember { mutableStateOf(false) }
     var foregroundUpdatedAt by remember { mutableStateOf("--") }
+    val foregroundIconHelper = remember {
+        AppIconHelperClient(File(System.getProperty("user.home"), ".qadb/icons"))
+    }
 
     if (showDialog) {
         dialogMessage?.let { message ->
@@ -240,9 +254,57 @@ fun HomeScreen(
         }
         if (result.success) {
             val parsedApp = parseForegroundAppFocus(result.output)
-            foregroundApp = parsedApp
+            // A：优先同步命中磁盘 label 缓存（与详情页 AppViewModel 同源），零 adb 开销、无名称跳变
+            val cachedLabel = parsedApp?.let { readForegroundAppLabel(deviceId, it.packageName) }
+            val cachedIconPath = parsedApp?.let { foregroundAppIconCacheFile(deviceId, it.packageName) }
+                ?.takeIf { it.isFile }?.absolutePath.orEmpty()
+            foregroundApp = parsedApp?.copy(
+                appName = cachedLabel ?: parsedApp.appName,
+                iconPath = cachedIconPath
+            )
             foregroundError = if (parsedApp == null) foregroundUnavailableMessage else null
             foregroundUpdatedAt = formatRelativeRefresh(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(LocalDateTime.now()))
+            if (parsedApp != null) {
+                val pkg = parsedApp.packageName
+                val meta = withContext(Dispatchers.IO) {
+                    val pkgDump = async {
+                        AdbTool.execShellAsync(AdbTool.appShellCommand("dumpsys", "package", pkg), deviceId)
+                    }
+                    val pmPath = async {
+                        AdbTool.execShellAsync(AdbTool.appShellCommand("pm", "path", pkg), deviceId)
+                    }
+                    // B：缓存未命中时才用轻量 get-label 命令补取，并回写缓存供下次命中
+                    val label = cachedLabel ?: runCatching {
+                        foregroundIconHelper.fetchLabel(pkg, deviceId).getOrNull()
+                    }.getOrNull()?.takeIf { it.isNotBlank() }?.also { resolved ->
+                        runCatching {
+                            foregroundAppLabelCacheFile(deviceId, pkg).apply { parentFile?.mkdirs() }
+                                .writeText(resolved)
+                        }
+                    }
+                    val version = Regex("""^\s*versionName=([^\s]+)""", RegexOption.MULTILINE)
+                        .find(pkgDump.await().output)
+                        ?.groupValues?.getOrNull(1)
+                        ?.takeIf { it.isNotBlank() }
+                    val paths = pmPath.await().output.lineSequence()
+                        .mapNotNull { it.trim().removePrefix("package:").takeIf { p -> p.startsWith("/") } }
+                        .toList()
+                    val sizeBytes = if (paths.isEmpty()) 0L else {
+                        val stat = AdbTool.execShellAsync(
+                            AdbTool.buildShellCommand("stat", "-c", "%s %n", *paths.toTypedArray()),
+                            deviceId
+                        )
+                        parseStatSizeOutput(stat.output).values.sum()
+                    }
+                    Triple(label, version, sizeBytes)
+                }
+                foregroundApp = parsedApp.copy(
+                    appName = meta.first ?: cachedLabel ?: parsedApp.appName,
+                    appSize = formatForegroundAppSize(meta.third),
+                    versionName = meta.second ?: "--",
+                    iconPath = cachedIconPath
+                )
+            }
         } else {
             foregroundApp = null
             foregroundError = result.errorMessage ?: result.output.ifBlank { foregroundUnavailableMessage }
@@ -456,7 +518,8 @@ fun HomeScreen(
                                 errorMessage = foregroundError,
                                 lastUpdated = foregroundUpdatedAt,
                                 onRefresh = { refreshForegroundApp() },
-                                onOpenDetails = onOpenAppDetails
+                                onOpenDetails = onOpenAppDetails,
+                                onAppAction = onAppAction
                             )
                         }
                     } else {
@@ -488,7 +551,8 @@ fun HomeScreen(
                                         errorMessage = foregroundError,
                                         lastUpdated = foregroundUpdatedAt,
                                         onRefresh = { refreshForegroundApp() },
-                                        onOpenDetails = onOpenAppDetails
+                                        onOpenDetails = onOpenAppDetails,
+                                        onAppAction = onAppAction
                                     )
                                 }
                                 HomeDeviceInfoSummarySection(
@@ -1022,7 +1086,6 @@ private fun HomeHeaderActionButton(
     onClick: () -> Unit
 ) {
     val effectiveTint = if (enabled) tint else HomeVisualTokens.Muted.copy(alpha = 0.45f)
-    val shape = RoundedCornerShape(UiTokens.RadiusMedium)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceXSmall)
@@ -1030,12 +1093,6 @@ private fun HomeHeaderActionButton(
         Box(
             modifier = Modifier
             .size(36.dp)
-            .background(
-                if (enabled && tint == HomeVisualTokens.Primary) HomeVisualTokens.Primary.copy(alpha = 0.08f)
-                else HomeVisualTokens.Soft,
-                shape
-            )
-            .border(UiTokens.HairlineWidth, HomeVisualTokens.Border, shape)
             .homeNoRippleClickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
@@ -1349,9 +1406,11 @@ private fun HomeForegroundAppSection(
     errorMessage: String?,
     lastUpdated: String,
     onRefresh: () -> Unit,
-    onOpenDetails: (String) -> Unit
+    onOpenDetails: (String) -> Unit,
+    onAppAction: (AdbFunctionType, String) -> Unit
 ) {
     val detailsPackageName = foregroundApp?.packageName?.takeIf { it.isNotBlank() && it != "--" }
+    var pendingAppAction by remember { mutableStateOf<AdbFunctionType?>(null) }
     HomePlainSection(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -1381,25 +1440,42 @@ private fun HomeForegroundAppSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (compactLayout) 116.dp else 104.dp)
+                    .heightIn(min = if (compactLayout) 116.dp else 104.dp)
                     .homeNoRippleClickable(enabled = detailsPackageName != null) {
                         detailsPackageName?.let(onOpenDetails)
                     },
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 14.dp)
             ) {
+                val cachedIcon = remember(foregroundApp?.iconPath) {
+                    foregroundApp?.iconPath?.takeIf { it.isNotBlank() }?.let { path ->
+                        runCatching {
+                            SkiaImage.makeFromEncoded(File(path).readBytes()).toComposeImageBitmap()
+                        }.getOrNull()
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(if (compactLayout) 54.dp else 50.dp)
+                        .clip(RoundedCornerShape(UiTokens.RadiusLarge))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f), RoundedCornerShape(UiTokens.RadiusLarge)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = IconParkIcons.Application,
-                        contentDescription = null,
-                        tint = QadbColors.textDisabled,
-                        modifier = Modifier.size(if (compactLayout) 26.dp else 24.dp)
-                    )
+                    if (cachedIcon != null) {
+                        Image(
+                            bitmap = cachedIcon,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Icon(
+                            imageVector = IconParkIcons.Application,
+                            contentDescription = null,
+                            tint = QadbColors.textDisabled,
+                            modifier = Modifier.size(if (compactLayout) 26.dp else 24.dp)
+                        )
+                    }
                 }
 
                 SelectionContainer(
@@ -1423,7 +1499,7 @@ private fun HomeForegroundAppSection(
                             overflow = TextOverflow.Ellipsis
                         )
                         if (foregroundApp != null) {
-                            foregroundApp.rows().drop(1).take(2).forEach { (label, value) ->
+                            foregroundApp.rows().drop(1).take(4).forEach { (label, value) ->
                                 LabeledValueRow(
                                     label = label,
                                     value = value
@@ -1461,7 +1537,76 @@ private fun HomeForegroundAppSection(
                     )
                 }
             }
+
+            if (detailsPackageName != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = UiTokens.SpaceXSmall),
+                    horizontalArrangement = Arrangement.spacedBy(UiTokens.SpaceSmall, Alignment.End)
+                ) {
+                    ForegroundAppActionButton(
+                        label = l10n("停止", "Stop"),
+                        tint = QadbColors.warning,
+                        onClick = { pendingAppAction = AdbFunctionType.FORCE_STOP }
+                    )
+                    ForegroundAppActionButton(
+                        label = l10n("禁用", "Disable"),
+                        tint = QadbColors.warning,
+                        onClick = { onAppAction(AdbFunctionType.DISABLE_APP, detailsPackageName) }
+                    )
+                    ForegroundAppActionButton(
+                        label = l10n("导出", "Export"),
+                        tint = QadbColors.success,
+                        onClick = { onAppAction(AdbFunctionType.EXPORT_APK, detailsPackageName) }
+                    )
+                    ForegroundAppActionButton(
+                        label = l10n("卸载", "Uninstall"),
+                        tint = QadbColors.danger,
+                        onClick = { pendingAppAction = AdbFunctionType.UNINSTALL }
+                    )
+                }
+            }
         }
+    }
+
+    pendingAppAction?.let { type ->
+        val confirmText = when (type) {
+            AdbFunctionType.FORCE_STOP -> l10n("确认强行停止 $detailsPackageName？", "Force stop $detailsPackageName?")
+            else -> l10n("确认卸载 $detailsPackageName？此操作不可撤销。", "Uninstall $detailsPackageName? This cannot be undone.")
+        }
+        AlertDialog(
+            onDismissRequest = { pendingAppAction = null },
+            title = { Text(if (type == AdbFunctionType.FORCE_STOP) l10n("强行停止", "Force stop") else l10n("卸载应用", "Uninstall")) },
+            text = { Text(confirmText) },
+            confirmButton = {
+                TextButton(onClick = {
+                    detailsPackageName?.let { onAppAction(type, it) }
+                    pendingAppAction = null
+                }) { Text(l10n("确定", "OK")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingAppAction = null }) { Text(l10n("取消", "Cancel")) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ForegroundAppActionButton(
+    label: String,
+    tint: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(UiTokens.RadiusSmall))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(UiTokens.HairlineWidth, tint.copy(alpha = 0.4f), RoundedCornerShape(UiTokens.RadiusSmall))
+            .clickable { onClick() }
+            .padding(horizontal = UiTokens.SpaceMedium),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = tint)
     }
 }
 
@@ -2373,7 +2518,7 @@ private fun HomeQuickActionsSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 14.dp),
+                .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceSmall)
         ) {
             HomeSectionTitle(text = l10n("常用操作", "Common Actions"))
@@ -2426,16 +2571,20 @@ private fun HomeDeviceInfoSummarySection(
             value = deviceInfo?.fontScale.orDash()
         ),
         HomeInfoSummaryRow(
+            label = l10n("CPU 架构", "CPU Architecture"),
+            value = deviceInfo?.cpuArch.orDash()
+        ),
+        HomeInfoSummaryRow(
+            label = l10n("闪存类型", "Flash Type"),
+            value = deviceInfo?.flashType.orDash()
+        ),
+        HomeInfoSummaryRow(
             label = stringResource(Res.string.connection_type),
             value = connectionType
         ),
         HomeInfoSummaryRow(
-            label = stringResource(Res.string.ip_address),
-            value = ipAddress
-        ),
-        HomeInfoSummaryRow(
-            label = stringResource(Res.string.latency),
-            value = deviceInfo?.latency.orDash()
+            label = l10n("开机时间", "Boot time"),
+            value = deviceInfo?.bootTime.orDash()
         )
     )
     val detailRows = listOf(
@@ -2457,22 +2606,19 @@ private fun HomeDeviceInfoSummarySection(
         )
     )
 
-    HomePlainSection(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = if (compactLayout) 14.dp else 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceSmall)
-        ) {
-            HomeSectionTitle(text = stringResource(Res.string.device_info))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(HomeVisualTokens.Divider)
-            )
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceSmall)
+    ) {
+        HomeSectionTitle(text = stringResource(Res.string.device_info))
+        HomePlainSection(modifier = Modifier.fillMaxWidth()) {
             SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(if (compactLayout) 8.dp else 9.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (compactLayout) 14.dp else 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compactLayout) 8.dp else 9.dp)
+                ) {
                     HomeDeviceInfoGroupHeader(
                         text = l10n("核心信息", "Core"),
                         highlighted = true
@@ -2516,7 +2662,7 @@ private fun HomeDeviceInfoGroupHeader(
 
 @Composable
 private fun HomeDeviceInfoSummaryRow(row: HomeInfoSummaryRow) {
-    val stacked = row.label.length > 12 || row.value.length > 34
+    val stacked = row.value.length > 34
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically,

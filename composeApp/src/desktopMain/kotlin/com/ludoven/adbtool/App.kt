@@ -313,6 +313,9 @@ fun App() {
                                                 onOpenAppDetails = { packageName ->
                                                     appViewModel.openAppInfo(packageName)
                                                     navigateToRoute("app")
+                                                },
+                                                onAppAction = { type, packageName ->
+                                                    appViewModel.executeAdbAction(type, packageName)
                                                 }
                                             )
                                             HomeActionToast(

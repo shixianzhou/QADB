@@ -16,7 +16,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 object GitHubUpdateManager {
-    private const val OWNER = "ludoven"
+    private const val OWNER = "shixianzhou"
     private const val REPO = "QADB"
     private const val LATEST_RELEASE_API = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     private val json = Json { ignoreUnknownKeys = true }

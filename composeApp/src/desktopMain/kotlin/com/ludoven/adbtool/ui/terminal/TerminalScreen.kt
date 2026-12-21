@@ -103,7 +103,7 @@ fun TerminalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(12.dp),
+            .padding(UiTokens.PagePaddingCompact),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PageHeader(

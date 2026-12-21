@@ -65,7 +65,8 @@ data class AppInfoData(
     val serviceDetails: List<String> = emptyList(),
     val receiverDetails: List<String> = emptyList(),
     val providerDetails: List<String> = emptyList(),
-    val signatureDetails: List<String> = emptyList()
+    val signatureDetails: List<String> = emptyList(),
+    val iconPath: String = ""
 ) {
     /**
      * 转换为显示用的Map，key为AppInfoField，value为对应的值

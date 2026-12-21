@@ -37,6 +37,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerButton
@@ -59,6 +60,8 @@ import com.ludoven.adbtool.viewmodel.ApkBatchExportState
 import com.ludoven.adbtool.widget.EmptyStatePanel
 import com.ludoven.adbtool.widget.QadbMenu
 import com.ludoven.adbtool.widget.QadbMenuItem
+import org.jetbrains.skia.Image as SkiaImage
+import java.io.File
 import com.ludoven.adbtool.widget.SearchField
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
@@ -93,7 +96,8 @@ internal enum class AppFilter(val key: String) {
     SYSTEM("system"),
     DEBUGGABLE("debug"),
     RECENT("recent"),
-    RUNNING("running");
+    RUNNING("running"),
+    DISABLED("disabled");
 
     fun matches(app: AppInfo): Boolean {
         return when (this) {
@@ -103,6 +107,7 @@ internal enum class AppFilter(val key: String) {
             DEBUGGABLE -> app.isDebuggable
             RECENT -> (app.lastUsedTimestamp ?: app.installTimestamp ?: 0L) > 0L
             RUNNING -> app.isRunning
+            DISABLED -> app.isDisabled
         }
     }
 
@@ -115,6 +120,7 @@ internal enum class AppFilter(val key: String) {
                 "可调试应用" -> DEBUGGABLE
                 "最近使用" -> RECENT
                 "运行中" -> RUNNING
+                "已禁用" -> DISABLED
                 else -> ALL
             }
         }
@@ -294,9 +300,16 @@ fun AppScreen(
 
     Scaffold(containerColor = Color.Transparent) { paddingValues ->
         if (appInfo != null) {
+            val cachedDetailIcon = remember(appInfo!!.iconPath) {
+                appInfo!!.iconPath.takeIf { it.isNotBlank() }?.let { path ->
+                    runCatching {
+                        SkiaImage.makeFromEncoded(File(path).readBytes()).toComposeImageBitmap()
+                    }.getOrNull()
+                }
+            }
             AppDetailPage(
                 appInfo = appInfo!!,
-                icon = appIcons[appInfo!!.packageName],
+                icon = cachedDetailIcon ?: appIcons[appInfo!!.packageName],
                 onBack = { viewModel.clearAppInfo() },
                 onAction = { type -> viewModel.executeAdbAction(type, appInfo!!.packageName) },
                 onRequestDangerAction = { type, label, message ->
@@ -326,7 +339,7 @@ fun AppScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = UiTokens.PagePadding, vertical = UiTokens.PagePaddingCompact),
+                .padding(horizontal = UiTokens.PagePaddingCompact, vertical = UiTokens.PagePaddingCompact),
             verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceLarge)
         ) {
             Row(
@@ -680,6 +693,7 @@ private fun appTabLabel(filter: AppFilter): String {
         AppFilter.DEBUGGABLE -> l10n("可调试应用", "Debuggable")
         AppFilter.RECENT -> l10n("最近使用", "Recent")
         AppFilter.RUNNING -> l10n("运行中", "Running")
+        AppFilter.DISABLED -> l10n("已禁用", "Disabled")
     }
 }
 

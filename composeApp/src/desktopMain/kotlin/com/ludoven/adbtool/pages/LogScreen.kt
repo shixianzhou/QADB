@@ -202,7 +202,7 @@ fun LogScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = UiTokens.PagePaddingCompact, vertical = UiTokens.SectionSpacingCompact),
+            .padding(horizontal = UiTokens.PagePaddingCompact, vertical = UiTokens.PagePaddingCompact),
         verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceMedium)
     ) {
         Row(

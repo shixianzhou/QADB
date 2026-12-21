@@ -12,9 +12,9 @@ object UiTokens {
     val SpaceXXLarge = 24.dp
     val SpaceXXXLarge = 32.dp
 
-    val WindowPadding = 16.dp
+    val WindowPadding = 8.dp
     val PagePadding = 24.dp
-    val PagePaddingCompact = 20.dp
+    val PagePaddingCompact = 12.dp
     val SectionSpacing = 20.dp
     val SectionSpacingCompact = 16.dp
     val ItemSpacing = 12.dp

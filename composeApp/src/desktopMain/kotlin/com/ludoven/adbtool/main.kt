@@ -91,8 +91,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val DOCS_URL = "https://ludoven.github.io/QADB/"
-private const val GITHUB_URL = "https://github.com/ludoven/QADB"
-private const val FEEDBACK_URL = "https://github.com/ludoven/QADB/issues"
+private const val GITHUB_URL = "https://github.com/shixianzhou/QADB"
+private const val FEEDBACK_URL = "https://github.com/shixianzhou/QADB/issues"
 
 fun main() {
     // 先弹启动画面，再进入 Compose：application {} 里的组合要等 JVM/Skiko 初始化完才有窗口。

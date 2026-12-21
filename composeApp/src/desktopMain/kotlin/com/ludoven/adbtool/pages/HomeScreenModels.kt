@@ -167,6 +167,38 @@ internal data class HomeHeaderMeta(
     val icon: ImageVector
 )
 
+internal fun foregroundAppLabelCacheFile(deviceId: String, packageName: String): java.io.File {
+    val key = deviceId.trim().ifBlank { "default" }.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    return java.io.File(java.io.File(System.getProperty("user.home"), ".qadb/icons"), "$key/$packageName.label.txt")
+}
+
+internal fun readForegroundAppLabel(deviceId: String, packageName: String): String? {
+    val file = foregroundAppLabelCacheFile(deviceId, packageName)
+    if (!file.isFile) return null
+    return runCatching { file.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+}
+
+internal fun foregroundAppIconCacheFile(deviceId: String, packageName: String): java.io.File {
+    val key = deviceId.trim().ifBlank { "default" }.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    return java.io.File(
+        java.io.File(java.io.File(System.getProperty("user.home"), ".qadb/icons"), key),
+        com.ludoven.adbtool.domain.adb.AppIconHelperClient.localIconCacheFileName(packageName)
+    )
+}
+
+internal fun formatForegroundAppSize(bytes: Long): String {
+    if (bytes <= 0L) return "--"
+    val kb = bytes / 1024.0
+    val mb = kb / 1024.0
+    val gb = mb / 1024.0
+    return when {
+        gb >= 1.0 -> String.format("%.2f GB", gb)
+        mb >= 1.0 -> String.format("%.1f MB", mb)
+        kb >= 1.0 -> String.format("%.0f KB", kb)
+        else -> "$bytes B"
+    }
+}
+
 internal fun parseForegroundAppFocus(output: String): HomeForegroundAppModel? {
     val focusLine = output
         .lineSequence()
@@ -193,12 +225,17 @@ internal fun parseForegroundAppFocus(output: String): HomeForegroundAppModel? {
 internal data class HomeForegroundAppModel(
     val appName: String = "--",
     val packageName: String = "--",
+    val appSize: String = "--",
+    val versionName: String = "--",
+    val iconPath: String = "",
     val activityName: String = "--",
     val focusWindow: String = "--",
     val status: String = l10n("未采集", "Not collected")
 ) {
     fun rows(): List<Pair<String, String>> = listOf(
         l10n("应用名称", "App name") to appName,
+        l10n("版本号", "Version") to versionName,
+        l10n("应用大小", "App size") to appSize,
         l10n("包名", "Package") to packageName,
         "Activity" to activityName,
         l10n("窗口焦点", "Window focus") to focusWindow,

@@ -34,6 +34,29 @@ class AppIconHelperClient(
     private val installedDevices = mutableSetOf<String>()
     private val sessions = mutableMapOf<String, IconHelperSession>()
 
+    /** 轻量获取应用显示名：只调用设备端 get-label，不生成/传输图标。 */
+    suspend fun fetchLabel(packageName: String, deviceId: String?): Result<String> {
+        if (deviceId.isNullOrBlank()) {
+            return Result.failure(IllegalArgumentException("Device ID is required"))
+        }
+        val helperJar = helperJarOverride ?: locateHelperJar()
+        if (!helperJar.isFile) {
+            return Result.failure(IllegalStateException("qadb-icon-helper jar not found. Run :qadb-icon-helper:assembleIconHelperDex."))
+        }
+        val push = runCatching { pushHelperIfNeeded(helperJar, deviceId) }
+        if (push.isFailure) return Result.failure(push.exceptionOrNull()!!)
+
+        val output = AdbTool.outputText(
+            AdbTool.execShellAsync(helperCommand("get-label", packageName), deviceId)
+        )
+        val encoded = Regex("""OK\s+package=\S+\s+label64=([A-Za-z0-9_-]+)""")
+            .find(output)?.groupValues?.getOrNull(1)
+            ?: return Result.failure(IllegalStateException(output.ifBlank { "Icon helper returned no label" }))
+        val label = String(Base64.getUrlDecoder().decode(encoded), Charsets.UTF_8).trim()
+        return if (label.isNotEmpty()) Result.success(label)
+        else Result.failure(IllegalStateException("Empty label"))
+    }
+
     suspend fun fetchIcon(packageName: String, deviceId: String?, sizePx: Int = 192): Result<DeviceIconResult> {
         val batch = fetchIcons(listOf(packageName), deviceId, sizePx)
             .getOrElse { return Result.failure(it) }

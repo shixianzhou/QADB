@@ -140,10 +140,8 @@ fun Sidebar(
 
             ConnectedStatusCard(
                 connectedDeviceCount = connectedDeviceCount,
-                devices = devices,
                 selectedDevice = selectedDevice,
-                deviceDisplayNames = deviceDisplayNames,
-                onDeviceSelected = onDeviceSelected
+                deviceDisplayNames = deviceDisplayNames
             )
         }
     }
@@ -271,18 +269,9 @@ private fun SidebarItem(
 @Composable
 private fun ConnectedStatusCard(
     connectedDeviceCount: Int,
-    devices: List<String>,
     selectedDevice: String?,
-    deviceDisplayNames: Map<String, String>,
-    onDeviceSelected: (String) -> Unit
+    deviceDisplayNames: Map<String, String>
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var isFocused by remember { mutableStateOf(false) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    var pointerFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(isPressed) { if (isPressed) pointerFocused = true }
-    val shape = RoundedCornerShape(UiTokens.RowRadius)
     val isConnected = !selectedDevice.isNullOrBlank() && connectedDeviceCount > 0
     val statusColor = if (isConnected) QadbColors.success else MaterialTheme.colorScheme.onSurfaceVariant
     val noDeviceText = com.ludoven.adbtool.util.l10n("无设备", "No Device")
@@ -299,45 +288,25 @@ private fun ConnectedStatusCard(
     val statusText = if (isConnected) com.ludoven.adbtool.util.l10n("已连接", "Connected") else com.ludoven.adbtool.util.l10n("未连接", "Disconnected")
     val countText = com.ludoven.adbtool.util.l10n("$connectedDeviceCount 个设备在线", "$connectedDeviceCount devices online")
 
-    Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
-                .border(
-                    width = if (isFocused && !pointerFocused) 2.dp else UiTokens.HairlineWidth,
-                    color = if (isFocused && !pointerFocused) MaterialTheme.colorScheme.primary else QadbColors.border,
-                    shape = shape
-                )
-                .semantics {
-                    role = Role.Button
-                    stateDescription = if (expanded) "Expanded" else "Collapsed"
-                }
-                .onFocusChanged {
-                    isFocused = it.isFocused
-                    if (!it.isFocused) pointerFocused = false
-                }
-                .clickable(
-                    enabled = devices.isNotEmpty(),
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.Button
-                ) { expanded = !expanded }
-                .focusable(enabled = devices.isNotEmpty(), interactionSource = interactionSource)
-                .padding(horizontal = UiTokens.SpaceSmall, vertical = UiTokens.SpaceSmall),
-            verticalAlignment = Alignment.CenterVertically
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = UiTokens.SpaceSmall, vertical = UiTokens.SpaceSmall),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceXSmall)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(RoundedCornerShape(UiTokens.BadgeRadius))
-                    .background(statusColor)
-            )
-
-            Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(UiTokens.SpaceXSmall)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(UiTokens.BadgeRadius))
+                        .background(statusColor)
+                )
+                Spacer(modifier = Modifier.width(UiTokens.SpaceSmall))
                 Text(
                     text = "$statusText · $countText",
                     style = MaterialTheme.typography.labelMedium,
@@ -346,54 +315,26 @@ private fun ConnectedStatusCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            Text(
+                text = selectedTitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (isConnected && selectedAddress.isNotBlank()) {
                 Text(
-                    text = selectedTitle,
-                    style = MaterialTheme.typography.labelMedium,
+                    text = selectedAddress,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
-                )
-                if (isConnected && selectedAddress.isNotBlank()) {
-                    Text(
-                        text = selectedAddress,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Icon(
-                imageVector = IconParkIcons.Right,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(UiTokens.IconSmall)
-            )
-        }
-
-        QadbMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            width = 208.dp
-        ) {
-            devices.forEach { deviceId ->
-                QadbMenuItem(
-                    text = formatSidebarDeviceDisplay(deviceId, deviceDisplayNames[deviceId]),
-                    onClick = {
-                        onDeviceSelected(deviceId)
-                        expanded = false
-                    }
                 )
             }
         }
     }
-}
-
-private fun formatSidebarDeviceDisplay(deviceId: String, model: String?): String {
-    val cleanModel = model?.trim().orEmpty()
-    return if (cleanModel.isNotBlank()) "$cleanModel ($deviceId)" else deviceId
 }
 
 private fun formatSidebarDeviceAddress(deviceId: String): String =

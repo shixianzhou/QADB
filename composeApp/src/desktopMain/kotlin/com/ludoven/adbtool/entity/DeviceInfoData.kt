@@ -64,6 +64,9 @@ data class DeviceInfoData(
     val buildFingerprint: String = "",
     val ipAddress: String = "",
     val macAddress: String = "",
+    val cpuArch: String = "",
+    val flashType: String = "",
+    val bootTime: String = "",
     val latency: String = "",
     val connectionSpeed: String = ""
 ) {

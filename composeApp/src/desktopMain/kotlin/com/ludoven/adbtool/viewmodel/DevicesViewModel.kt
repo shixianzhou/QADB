@@ -28,7 +28,9 @@ private data class DeviceCommandOutputs(
     val memInfo: String,
     val dataDf: String,
     val battery: String,
-    val latencyMs: Long
+    val latencyMs: Long,
+    val uptime: String,
+    val storageType: String
 )
 
 internal fun deviceInfoLoadShouldApply(requestedDeviceId: String?, selectedDeviceId: String?): Boolean {
@@ -154,6 +156,10 @@ class DevicesViewModel : BaseViewModel() {
                     val memInfo = async { AdbTool.execAdbOutputAsync("-s", deviceId, "shell", "cat", "/proc/meminfo") }
                     val dataDf = async { AdbTool.execAdbOutputAsync("-s", deviceId, "shell", "df", "/data") }
                     val battery = async { AdbTool.execAdbOutputAsync("-s", deviceId, "shell", "dumpsys", "battery") }
+                    val uptime = async { AdbTool.execAdbOutputAsync("-s", deviceId, "shell", "cat", "/proc/uptime") }
+                    val storageType = async {
+                        AdbTool.execAdbOutputAsync("-s", deviceId, "shell", "ls /dev/block")
+                    }
                     val latency = async {
                         try {
                             val start = System.currentTimeMillis()
@@ -174,7 +180,9 @@ class DevicesViewModel : BaseViewModel() {
                         memInfo = memInfo.await(),
                         dataDf = dataDf.await(),
                         battery = battery.await(),
-                        latencyMs = latency.await()
+                        latencyMs = latency.await(),
+                        uptime = uptime.await(),
+                        storageType = storageType.await()
                     )
                 }
 
@@ -194,6 +202,20 @@ class DevicesViewModel : BaseViewModel() {
                 val manufacturer = propMap["ro.product.manufacturer"] ?: ""
                 val romVersion = propMap["ro.build.display.id"] ?: ""
                 val buildFingerprint = propMap["ro.build.fingerprint"] ?: ""
+                val cpuArch = propMap["ro.product.cpu.abi"]
+                    ?.takeIf { it.isNotBlank() }
+                    ?: propMap["ro.product.cpu.abilist"]?.split(',')?.firstOrNull().orEmpty()
+                // 闪存类型：与搞机工具箱同方案 —— ls /dev/block，存在 sda 为 UFS，mmcblk0 为 eMMC
+                val blockDevices = outputs.storageType.lineSequence()
+                    .map { it.trim() }
+                    .toList()
+                val flashType = when {
+                    blockDevices.any { it == "sda" || it.matches(Regex("^sda\\d+$")) } -> "UFS"
+                    blockDevices.any { it == "mmcblk0" || it.matches(Regex("^mmcblk0p\\d+$")) } -> "eMMC"
+                    else -> "未知"
+                }
+                // 开机时间：/proc/uptime 首字段为开机秒数
+                val bootTime = formatBootTime(outputs.uptime)
                 val kernelVersion = outputs.kernel
                     .lineSequence()
                     .firstOrNull { it.isNotBlank() }
@@ -284,6 +306,9 @@ class DevicesViewModel : BaseViewModel() {
                     buildFingerprint = buildFingerprint,
                     ipAddress = ipAddress,
                     macAddress = macAddress,
+                    cpuArch = cpuArch,
+                    flashType = flashType,
+                    bootTime = bootTime,
                     latency = latencyStr,
                     connectionSpeed = connectionSpeedStr
                 )
@@ -359,6 +384,20 @@ class DevicesViewModel : BaseViewModel() {
             String.format(Locale.US, "%.2f", scale).trimEnd('0').trimEnd('.')
         }
         return "${scaleText}x"
+    }
+
+    private fun formatBootTime(raw: String): String {
+        val seconds = raw.trim().substringBefore(' ').toDoubleOrNull() ?: return ""
+        if (seconds <= 0) return ""
+        val totalMin = (seconds / 60).toLong()
+        val days = totalMin / 1440
+        val hours = (totalMin % 1440) / 60
+        val minutes = totalMin % 60
+        return when {
+            days > 0 -> "${days}天${hours}小时${minutes}分"
+            hours > 0 -> "${hours}小时${minutes}分"
+            else -> "${minutes}分"
+        }
     }
 
     private fun updateLastRefreshTime() {

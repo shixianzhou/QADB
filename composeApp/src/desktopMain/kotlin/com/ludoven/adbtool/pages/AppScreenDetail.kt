@@ -72,10 +72,10 @@ internal fun AppDetailPage(
     val detailTabs = listOf(
         DetailTab(l10n("概览", "Overview")),
         DetailTab(l10n("权限", "Permissions")),
-        DetailTab(l10n("Activity", "Activity")),
-        DetailTab(l10n("Service", "Service")),
-        DetailTab(l10n("Receiver", "Receiver")),
-        DetailTab(l10n("Provider", "Provider")),
+        DetailTab(l10n("活动", "Activity")),
+        DetailTab(l10n("服务", "Service")),
+        DetailTab(l10n("广播", "Receiver")),
+        DetailTab(l10n("内容提供者", "Provider")),
         DetailTab(l10n("签名", "Signature"))
     )
     var selectedTab by remember { mutableStateOf(detailTabs.first().title) }
@@ -137,10 +137,10 @@ internal fun AppDetailPage(
             when (selectedTab) {
                 l10n("概览", "Overview") -> AppInfoDetailContent(appInfo)
                 l10n("权限", "Permissions") -> PermissionDetailContent(appInfo)
-                l10n("Activity", "Activity") -> ActivityDetailContent(appInfo)
-                l10n("Service", "Service") -> ServiceDetailContent(appInfo)
-                l10n("Receiver", "Receiver") -> ReceiverDetailContent(appInfo)
-                l10n("Provider", "Provider") -> ProviderDetailContent(appInfo)
+                l10n("活动", "Activity") -> ActivityDetailContent(appInfo)
+                l10n("服务", "Service") -> ServiceDetailContent(appInfo)
+                l10n("广播", "Receiver") -> ReceiverDetailContent(appInfo)
+                l10n("内容提供者", "Provider") -> ProviderDetailContent(appInfo)
                 l10n("签名", "Signature") -> SignatureDetailContent(appInfo)
                 else -> DetailPlaceholder(selectedTab)
             }
@@ -214,7 +214,7 @@ internal fun DetailHeaderCard(
                         DetailHeaderRow(l10n("版本", "Version"), listOf(appInfo.versionName, appInfo.versionCode.takeIf { it != "-" }?.let { "($it)" }).filterNotNull().joinToString(" "))
                         DetailHeaderRow(l10n("类型", "Type"), if (appInfo.isSystemApp) l10n("系统应用", "System app") else l10n("用户应用", "User app"))
                         DetailHeaderRow(l10n("更新于", "Updated"), appInfo.lastUpdateTime)
-                        DetailHeaderRow(l10n("安装路径", "Install path"), appInfo.apkPath.ifBlank { "-" }, maxLines = 2)
+                        DetailHeaderRow(l10n("数据目录", "Data dir"), appInfo.dataDir.ifBlank { "-" }, maxLines = 2)
                     }
                 }
 
@@ -548,6 +548,38 @@ internal fun DetailSectionCard(
     }
 }
 
+/** API level -> Android 版本名，例如 24 -> Android 7.0（API 24）。 */
+private fun formatMinAndroidVersion(sdk: String): String {
+    val api = sdk.trim().toIntOrNull() ?: return sdk.ifBlank { "-" }
+    val name = when (api) {
+        21, 22 -> "Android 5.0/5.1"
+        23 -> "Android 6.0"
+        24, 25 -> "Android 7.0/7.1"
+        26, 27 -> "Android 8.0/8.1"
+        28 -> "Android 9"
+        29 -> "Android 10"
+        30 -> "Android 11"
+        31, 32 -> "Android 12"
+        33 -> "Android 13"
+        34 -> "Android 14"
+        35 -> "Android 15"
+        36 -> "Android 16"
+        else -> "Android API $api"
+    }
+    return "$name（API $api）"
+}
+
+/** primaryCpuAbi -> 应用位数。纯 Java 应用没有 native 库时该字段为空，显示未知。 */
+private fun formatAppArchitecture(abi: String): String {
+    val value = abi.trim().lowercase()
+    if (value.isBlank() || value == "-" || value == "null") return l10n("未知", "Unknown")
+    return when {
+        value.contains("64") -> "64 位"
+        value.startsWith("armeabi") || value.startsWith("x86") || value.startsWith("mips") -> "32 位"
+        else -> l10n("未知", "Unknown")
+    }
+}
+
 @Composable
 internal fun BasicInfoCard(appInfo: AppInfoData, modifier: Modifier = Modifier) {
     val infoItems = listOf(
@@ -555,11 +587,12 @@ internal fun BasicInfoCard(appInfo: AppInfoData, modifier: Modifier = Modifier) 
         l10n("包名", "Package") to appInfo.packageName,
         l10n("版本名称", "Version name") to appInfo.versionName,
         l10n("版本号", "Version code") to appInfo.versionCode,
-        l10n("最小 SDK", "Min SDK") to appInfo.minSdk,
+        l10n("最低版本", "Min version") to formatMinAndroidVersion(appInfo.minSdk),
         l10n("目标 SDK", "Target SDK") to appInfo.targetSdk,
         l10n("安装位置", "Install location") to appInfo.installLocation,
         l10n("应用类型", "App type") to if (appInfo.isSystemApp) l10n("系统应用", "System app") else l10n("用户应用", "User app"),
         l10n("应用大小", "App size") to appInfo.appSize,
+        l10n("应用位数", "Architecture") to formatAppArchitecture(appInfo.supportedAbi),
         l10n("数据目录", "Data dir") to appInfo.dataDir,
         l10n("APK 路径", "APK path") to appInfo.apkPath
     )
@@ -910,7 +943,7 @@ internal fun PermissionDetailContent(appInfo: AppInfoData) {
 internal fun ActivityDetailContent(appInfo: AppInfoData) {
     DetailSectionCard(title = l10n("活动（Activity）", "Activities"), modifier = Modifier.fillMaxWidth()) {
         DetailItemList(
-            title = l10n("Activity 列表", "Activity List"),
+            title = null,
             items = appInfo.activityDetails,
             emptyText = l10n("当前未解析到 Activity 信息", "No Activity information parsed")
         )
@@ -921,7 +954,7 @@ internal fun ActivityDetailContent(appInfo: AppInfoData) {
 internal fun ServiceDetailContent(appInfo: AppInfoData) {
     DetailSectionCard(title = l10n("服务（Service）", "Services"), modifier = Modifier.fillMaxWidth()) {
         DetailItemList(
-            title = l10n("Service 列表", "Service List"),
+            title = null,
             items = appInfo.serviceDetails,
             emptyText = l10n("当前未解析到 Service 信息", "No Service information parsed")
         )
@@ -930,9 +963,9 @@ internal fun ServiceDetailContent(appInfo: AppInfoData) {
 
 @Composable
 internal fun ReceiverDetailContent(appInfo: AppInfoData) {
-    DetailSectionCard(title = l10n("广播接收器", "Receivers"), modifier = Modifier.fillMaxWidth()) {
+    DetailSectionCard(title = l10n("广播接收器（Receiver）", "Receivers"), modifier = Modifier.fillMaxWidth()) {
         DetailItemList(
-            title = l10n("Receiver 列表", "Receiver List"),
+            title = null,
             items = appInfo.receiverDetails,
             emptyText = l10n("当前未解析到 Receiver 信息", "No Receiver information parsed")
         )
@@ -941,9 +974,9 @@ internal fun ReceiverDetailContent(appInfo: AppInfoData) {
 
 @Composable
 internal fun ProviderDetailContent(appInfo: AppInfoData) {
-    DetailSectionCard(title = l10n("内容提供者", "Providers"), modifier = Modifier.fillMaxWidth()) {
+    DetailSectionCard(title = l10n("内容提供者（Provider）", "Providers"), modifier = Modifier.fillMaxWidth()) {
         DetailItemList(
-            title = l10n("Provider 列表", "Provider List"),
+            title = null,
             items = appInfo.providerDetails,
             emptyText = l10n("当前未解析到 Provider 信息", "No Provider information parsed")
         )
@@ -952,9 +985,9 @@ internal fun ProviderDetailContent(appInfo: AppInfoData) {
 
 @Composable
 internal fun SignatureDetailContent(appInfo: AppInfoData) {
-    DetailSectionCard(title = l10n("签名信息", "Signature"), modifier = Modifier.fillMaxWidth()) {
+    DetailSectionCard(title = l10n("签名信息（Signature）", "Signature"), modifier = Modifier.fillMaxWidth()) {
         DetailItemList(
-            title = l10n("签名相关", "Signature details"),
+            title = null,
             items = appInfo.signatureDetails,
             emptyText = l10n("当前未解析到签名信息", "No signature information parsed"),
             maxLines = 4
@@ -964,17 +997,19 @@ internal fun SignatureDetailContent(appInfo: AppInfoData) {
 
 @Composable
 internal fun DetailItemList(
-    title: String,
+    title: String?,
     items: List<String>,
     emptyText: String,
     maxLines: Int = 2
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = AppVisualTokens.Text
-    )
+    if (title != null) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = AppVisualTokens.Text
+        )
+    }
     if (items.isEmpty()) {
         Box(
             modifier = Modifier

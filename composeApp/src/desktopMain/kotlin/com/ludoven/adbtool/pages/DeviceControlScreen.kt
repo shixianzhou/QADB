@@ -102,7 +102,7 @@ fun DeviceControlScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(pageScrollState)
-                .padding(horizontal = UiTokens.PagePadding, vertical = UiTokens.ItemSpacing),
+                .padding(horizontal = UiTokens.PagePaddingCompact, vertical = UiTokens.PagePaddingCompact),
             verticalArrangement = Arrangement.spacedBy(UiTokens.SectionSpacing)
         ) {
             DeviceOverviewCard(

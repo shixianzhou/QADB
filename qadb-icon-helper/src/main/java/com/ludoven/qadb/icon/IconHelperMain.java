@@ -51,6 +51,11 @@ public final class IconHelperMain {
             return;
         }
 
+        if (args.length >= 2 && "get-label".equals(args[0])) {
+            handleGetLabel(args[1], startedAt);
+            return;
+        }
+
         if (args.length >= 2 && "serve-icons".equals(args[0])) {
             serveIcons(parseSize(args[1]), startedAt);
             return;
@@ -76,7 +81,7 @@ public final class IconHelperMain {
         }
 
         if (args.length < 2 || !"get-icon".equals(args[0])) {
-            fail(null, "usage: get-icon <packageName> [sizePx] | get-icons <sizePx> <packageName...> | serve-icons <sizePx> | clear-cache [packageName]", startedAt, null);
+            fail(null, "usage: get-label <packageName> | get-icon <packageName> [sizePx] | get-icons <sizePx> <packageName...> | serve-icons <sizePx> | clear-cache [packageName]", startedAt, null);
             return;
         }
 
@@ -91,6 +96,26 @@ public final class IconHelperMain {
 
             PackageManager packageManager = context.getPackageManager();
             handleGetIcon(packageName, sizePx, context, packageManager, startedAt);
+        } catch (Throwable throwable) {
+            throwable.printStackTrace(System.err);
+            fail(packageName, throwable.getClass().getSimpleName() + ": " + nullToEmpty(throwable.getMessage()), startedAt, null);
+        }
+    }
+
+    private static void handleGetLabel(String packageName, long startedAt) {
+        try {
+            Context context = systemContext();
+            if (context == null) {
+                fail(packageName, "system context unavailable", startedAt, null);
+                return;
+            }
+            PackageManager packageManager = context.getPackageManager();
+            ApplicationInfo applicationInfo = packageManager.getApplicationInfo(packageName, 0);
+            String label = resolveLabel(packageManager, packageName, applicationInfo);
+            System.out.println("OK package=" + nullToEmpty(packageName)
+                + " label64=" + base64(label)
+                + " elapsedMs=" + (System.currentTimeMillis() - startedAt));
+            System.out.flush();
         } catch (Throwable throwable) {
             throwable.printStackTrace(System.err);
             fail(packageName, throwable.getClass().getSimpleName() + ": " + nullToEmpty(throwable.getMessage()), startedAt, null);

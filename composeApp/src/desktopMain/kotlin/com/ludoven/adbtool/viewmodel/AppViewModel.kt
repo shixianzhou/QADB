@@ -1418,15 +1418,21 @@ class AppViewModel : BaseViewModel() {
 
     fun openAppInfo(packageName: String) {
         val app = _appList.value.firstOrNull { it.packageName == packageName }
+        // 先同步命中磁盘缓存（名称+图标），与首页当前应用卡片同源；无缓存保持包名/默认图标
+        val cachedLabel = readLabelCache(packageName)
+        val cachedIconFile = File(currentDeviceCacheDir(), AppIconHelperClient.localIconCacheFileName(packageName))
+        val cachedIconPath = cachedIconFile.takeIf { it.isFile && it.length() > 0L }?.absolutePath.orEmpty()
+        val displayName = cachedLabel ?: app?.appName?.takeIf { it != packageName } ?: packageName
         _appInfo.value = AppInfoData(
-            appName = app?.appName ?: packageName,
+            appName = displayName,
             packageName = packageName,
             versionName = app?.versionName.orEmpty(),
             isSystemApp = app?.isSystemApp == true,
             isRunning = app?.isRunning == true,
             apkPath = app?.apkPath.orEmpty(),
             appSize = app?.size ?: "-",
-            totalSize = app?.size ?: "-"
+            totalSize = app?.size ?: "-",
+            iconPath = cachedIconPath
         )
 
         viewModelScope.launch(Dispatchers.IO) {
@@ -1460,7 +1466,8 @@ class AppViewModel : BaseViewModel() {
                 val signatureDetails = parseSignatureDetails(dumpsys)
 
                 val info = AppInfoData(
-                    appName = app?.appName ?: packageName,
+                    appName = _appInfo.value?.appName?.takeIf { it != packageName }
+                        ?: app?.appName ?: packageName,
                     packageName = packageName,
                     versionName = versionName,
                     versionCode = versionCode,
@@ -1489,7 +1496,8 @@ class AppViewModel : BaseViewModel() {
                     serviceDetails = serviceDetails,
                     receiverDetails = receiverDetails,
                     providerDetails = providerDetails,
-                    signatureDetails = signatureDetails
+                    signatureDetails = signatureDetails,
+                    iconPath = _appInfo.value?.iconPath ?: ""
                 )
 
                 withContext(Dispatchers.Main) {
